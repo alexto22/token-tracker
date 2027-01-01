@@ -1,0 +1,1294 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
+  /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Token Tracker · Codex</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #f5f6f8;
+      color: #192b3d;
+      margin: 0;
+      font:
+        14px -apple-system,
+        BlinkMacSystemFont,
+        Arial,
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    main {
+      max-width: 1160px;
+      margin: auto;
+      padding: 32px 28px;
+    }
+    header,
+    .line,
+    nav,
+    .key,
+    .stats,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    header,
+    .line,
+    footer {
+      justify-content: space-between;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 24px;
+      letter-spacing: -0.85px;
+    }
+    h2 {
+      font-size: 18px;
+      letter-spacing: -0.4px;
+      overflow-wrap: anywhere;
+    }
+    small,
+    .dim,
+    footer {
+      color: #637386;
+      font-size: 12px;
+    }
+    button,
+    select,
+    input {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+    button,
+    select {
+      border: none;
+      border-radius: 7px;
+      padding: 8px 13px;
+      background: transparent;
+    }
+    button:hover {
+      background: #e4ecee;
+    }
+    nav {
+      background: #e7ebef;
+      gap: 2px;
+      padding: 4px;
+      border-radius: 10px;
+    }
+    nav .on {
+      background: white;
+      box-shadow: 0 1px 4px #1232;
+      font-weight: 600;
+    }
+    .brand {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .logo {
+      background: #17374a;
+      color: #71dfc9;
+      padding: 8px;
+      border-radius: 12px;
+      display: flex;
+    }
+    .live {
+      color: #087263;
+      font-weight: 600;
+    }
+    #status {
+      margin: 18px 0 12px;
+      line-height: 1.65;
+    }
+    .card {
+      border: 1px solid #dde3e8;
+      border-radius: 16px;
+      background: white;
+      box-shadow: 0 3px 6px #16283d04;
+      padding: 22px 24px;
+      margin-bottom: 18px;
+    }
+    .stats {
+      margin: 22px 0;
+      gap: 0;
+    }
+    .stat {
+      width: 24%;
+      padding-left: 22px;
+      border-left: 1px solid #e1e7ed;
+    }
+    .stat:first-child {
+      width: 28%;
+      padding: 0;
+      border: 0;
+    }
+    .num {
+      font-size: 26px;
+      letter-spacing: -0.8px;
+      font-weight: 600;
+      margin: 5px 0;
+    }
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      margin-right: 6px;
+    }
+    .fresh {
+      background: #098876;
+    }
+    .cached {
+      background: #a2dad1;
+    }
+    .output {
+      background: #7960cf;
+    }
+    #plot {
+      display: flex;
+      align-items: end;
+      height: 182px;
+      gap: 2px;
+      background: repeating-linear-gradient(
+        to top,
+        #e9eef1 0px,
+        #e9eef1 1px,
+        transparent 1px,
+        transparent 25%
+      );
+      position: relative;
+    }
+    #plot button {
+      flex: 1;
+      height: 100%;
+      padding: 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column-reverse;
+      justify-content: flex-start;
+      border-radius: 0;
+    }
+    #plot button:hover,
+    #plot button:focus {
+      background: #22446614;
+    }
+    #plot i {
+      width: 100%;
+      pointer-events: none;
+    }
+    #plot i:last-child {
+      border-radius: 3px 3px 0 0;
+    }
+    #axis {
+      position: relative;
+      height: 15px;
+      display: flex;
+      justify-content: space-between;
+      margin: 9px 0 0;
+      font-size: 11px;
+      color: #657485;
+    }
+    #tip {
+      position: fixed;
+      pointer-events: none;
+      background: #122b40;
+      color: white;
+      z-index: 5;
+      border-radius: 10px;
+      padding: 13px;
+      line-height: 1.65;
+      font-size: 12px;
+      white-space: pre-line;
+      box-shadow: 0 6px 22px #17283226;
+    }
+    #peak {
+      margin: 0 0 6px;
+    }
+    .tools {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    input[type="search"],
+    select {
+      border: 1px solid #d9e0e7;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: white;
+    }
+    input[type="search"] {
+      cursor: text;
+      width: 210px;
+    }
+    input {
+      accent-color: #087b6a;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr) 105px 84px 102px;
+      gap: 15px;
+      align-items: center;
+      width: 100%;
+      padding: 12px 8px;
+      text-align: right;
+      border-top: 1px solid #edf0f3;
+      border-radius: 0;
+    }
+    .row span:first-child {
+      text-align: left;
+      min-width: 0;
+    }
+    .row b {
+      display: block;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+    .row svg {
+      width: 100%;
+      height: 30px;
+    }
+    .row.active {
+      background: #e7f7f3;
+      color: #076559;
+    }
+    .head {
+      border: 0;
+      margin-top: 12px;
+    }
+    .head span:nth-child(2) {
+      text-align: center;
+    }
+    #clear,
+    #more {
+      color: #087263;
+      font-weight: 600;
+      background: #e9f6f3;
+    }
+    footer {
+      line-height: 1.65;
+    }
+    #scope {
+      margin-top: 5px;
+    }
+    #title {
+      max-width: 70%;
+    }
+    @media (max-width: 760px) {
+      main {
+        padding: 16px 10px;
+      }
+      .card {
+        padding: 16px 12px;
+      }
+      .row {
+        grid-template-columns: minmax(0, 1fr) 64px 55px;
+        gap: 6px;
+      }
+      .row > *:nth-child(2),
+      .row > *:last-child {
+        display: none;
+      }
+      .stat,
+      .stat:first-child {
+        width: 50%;
+        padding: 7px 0;
+        border: 0;
+      }
+      .num {
+        font-size: 22px;
+      }
+      nav button {
+        font-size: 12px;
+        padding: 8px;
+      }
+      #axis span:nth-child(even) {
+        display: none;
+      }
+      .stats {
+        margin: 10px 0;
+      }
+      #title {
+        max-width: 100%;
+      }
+    }
+
+    #strip {
+      overflow-x: auto;
+      padding-bottom: 5px;
+    }
+    #plot button {
+      position: absolute;
+      top: 0;
+      min-width: 0;
+      align-items: center;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    #plot button i {
+      max-width: 72px;
+      width: var(--bar, 100%);
+    }
+    #plot button i:last-child {
+      border-radius: 0;
+    }
+    #axis span {
+      position: absolute;
+      top: 0;
+    }
+    .charthead {
+      margin: 0 0 9px;
+      gap: 5px;
+    }
+    #peak {
+      margin: 0;
+    }
+    .zoom {
+      display: flex;
+      align-items: center;
+      border: 1px solid #d9e0e7;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .zoom button {
+      border-radius: 0;
+      font-weight: 600;
+      padding: 0;
+      height: 30px;
+      width: 34px;
+      font-size: 18px;
+    }
+    .zoom button:disabled {
+      color: #abb8c5;
+      cursor: default;
+      background: #fafbfc;
+    }
+    #fit {
+      width: 76px;
+      font-size: 12px;
+      color: #087263;
+      border-inline: 1px solid #d9e0e7;
+    }
+    #plot {
+      justify-content: space-around;
+      height: 156px;
+    }
+    #plot button:hover {
+      background: #e6eef2;
+      outline: 1px solid #7b94a8;
+    }
+    #tip {
+      width: 390px;
+      max-height: 86vh;
+      overflow: hidden;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      line-height: 1.42;
+      font-size: 13px;
+      padding: 16px;
+    }
+    .row {
+      grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr) 96px 100px 94px;
+    }
+    .stats {
+      margin: 15px 0;
+    }
+    main {
+      padding-top: 18px;
+    }
+    .card {
+      padding: 18px 22px;
+    }
+    #status {
+      margin: 12px 0;
+    }
+    .num {
+      font-size: 23px;
+    }
+    #axis {
+      display: flex;
+      justify-content: space-around;
+    }
+    #axis span {
+      white-space: nowrap;
+    }
+    #plot.overview {
+      height: 192px;
+    }
+    .stack {
+      position: absolute;
+      bottom: 0;
+      height: 100%;
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: center;
+    }
+    .stack:hover,
+    .stack.open {
+      background: #eff4f8;
+    }
+    #plot .stack button {
+      position: relative;
+      width: 84%;
+      max-width: 65px;
+      flex: none;
+      border-radius: 0;
+      min-height: 0;
+      transition: opacity 0.1s;
+    }
+    #plot .stack button:last-child {
+      border-radius: 3px 3px 0 0;
+    }
+    #plot .stack button:hover,
+    #plot .stack button:focus {
+      outline: 2px solid #163249;
+      z-index: 1;
+    }
+    .overview.tracing .stack button:not(.lit) {
+      opacity: 0.38;
+    }
+    #threadsTip {
+      position: fixed;
+      z-index: 8;
+      background: #112c41;
+      color: white;
+      padding: 13px;
+      border-radius: 12px;
+      width: 360px;
+      box-shadow: 0 6px 24px #112c4133;
+      font-size: 13px;
+    }
+    #threadsTip small {
+      display: block;
+      color: #b8cbd9;
+      margin: 5px 4px 7px;
+    }
+    #choices {
+      max-height: 40vh;
+      overflow: auto;
+    }
+    #choices button {
+      color: white;
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      align-items: center;
+      padding: 7px;
+      text-align: left;
+      font-size: 12px;
+    }
+    #choices button:hover,
+    #choices button.active {
+      background: #315165;
+    }
+    #choices span {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #choices i,
+    .threadDot {
+      display: inline-block;
+      border-radius: 3px;
+      width: 10px;
+      height: 10px;
+      flex-shrink: 0;
+    }
+    .threadDot {
+      margin-right: 7px;
+    }
+    #choices em {
+      font-style: normal;
+      color: #c2d5df;
+      min-width: 50px;
+      text-align: right;
+    }
+    #legend {
+      display: flex;
+      gap: 12px;
+      margin-top: 9px;
+      align-items: center;
+    }
+    #legend[hidden] {
+      display: none;
+    }
+    #legend button {
+      font-size: 12px;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      white-space: nowrap;
+      max-width: 22%;
+      padding: 5px;
+      color: #334b5e;
+    }
+    #legend small {
+      white-space: nowrap;
+      margin-left: auto;
+    }
+  </style>
+  <main>
+    <header>
+      <div class="brand">
+        <img alt="" width="56" height="56" src="Tracker.png" />
+        <div>
+          <h1>Token Tracker</h1>
+          <small>Codex usage on this Mac</small>
+        </div>
+      </div>
+      <nav>
+        <button
+          data-m="current"
+          class="on"
+          title="Since the last allowance reset"
+        >
+          Current</button
+        ><button data-m="hour">Last hour</button
+        ><button data-m="day">24 hours</button
+        ><button data-m="week" title="Trailing 7 days">Last week</button
+        ><button data-m="month" title="Trailing 30 days">Last month</button
+        ><button data-m="all" title="All locally available usage">All</button>
+      </nav>
+    </header>
+    <div id="status" class="line dim">Reading local counts…</div>
+    <section class="card">
+      <div class="line">
+        <div id="title">
+          <h2 id="name">All threads</h2>
+          <div id="scope" class="dim"></div>
+        </div>
+        <div class="tools">
+          <button id="clear" title="Mouse Back or ⌘[" hidden>
+            All threads ×</button
+          ><select id="metric" aria-label="Token type">
+            <option>All tokens</option>
+            <option>Exclude cached</option>
+            <option>Output only</option>
+          </select>
+        </div>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="line charthead">
+        <div id="peak" class="dim"></div>
+        <div class="zoom" role="group" aria-label="Timeline zoom">
+          <button id="minus" aria-label="Zoom out" title="Zoom out">−</button
+          ><button id="fit" title="Show all tasks">Fit all</button
+          ><button id="plus" aria-label="Zoom in" title="Zoom in">+</button>
+        </div>
+      </div>
+      <div id="strip">
+        <div id="plot"></div>
+        <div id="axis"></div>
+      </div>
+      <div id="legend" hidden></div>
+    </section>
+    <section class="card">
+      <div class="line">
+        <h2 id="heading">Threads</h2>
+        <div class="tools">
+          <label
+            ><input type="checkbox" checked id="group" /> Group agents</label
+          ><input
+            type="search"
+            id="query"
+            placeholder="Find a thread or folder"
+            aria-label="Find thread"
+          /><select id="sort" aria-label="Sort">
+            <option>Most tokens</option>
+            <option>Most recent</option>
+          </select>
+        </div>
+      </div>
+      <div class="row head dim">
+        <span>Select a thread to inspect it</span><span>Activity</span
+        ><span>Tokens</span
+        ><span title="Estimated percentage of weekly allowance"
+          >Est. weekly %</span
+        ><span>Last active</span>
+      </div>
+      <div id="list"></div>
+      <button hidden id="more">Show more</button>
+    </section>
+    <footer>
+      <span
+        >Est. weekly % allocates reported usage by total tokens within each
+        reset period. Actual charges may differ.<br />Filters change displayed
+        tokens only. Ranges spanning resets add weekly percentage points across
+        periods.<br />Cached input is counted once. Reasoning is included in
+        output. Times are local.</span
+      ><span id="source"></span>
+    </footer>
+  </main>
+  <div id="tip" hidden></div>
+  <aside id="threadsTip" hidden>
+    <b id="windowTime"></b><small id="windowTotal"></small>
+    <div id="choices"></div>
+  </aside>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      fmt = (n) => n.toLocaleString("en-US"),
+      short = (n) =>
+        n.toLocaleString("en-US", {
+          notation: "compact",
+          maximumFractionDigits: 2,
+        }),
+      esc = (s) =>
+        String(s)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;");
+    const date = (t, d = true, h = true) =>
+      new Date(t * 1000).toLocaleString("en-GB", {
+        ...(d ? { month: "short", day: "numeric" } : {}),
+        ...(h ? { hour: "2-digit", minute: "2-digit" } : {}),
+      });
+    let selectedTitle = "",
+      mode = "current",
+      selected = "",
+      limit = 20,
+      D,
+      version = 0;
+    function metaTitle(id) {
+      return D.meta[id]?.[0] || id;
+    }
+    let hover = "",
+      timer,
+      oldKey = "";
+    const pct = (n) =>
+      n == null ? "—" : n > 0 && n < 0.01 ? "<0.01%" : n.toFixed(2) + "%";
+    function root(id) {
+      const seen = new Set();
+      while ($("group").checked && D.meta[id]?.[2] && !seen.has(id)) {
+        seen.add(id);
+        id = D.meta[id][2];
+      }
+      return id;
+    }
+    let leaveTimer;
+    function hide() {
+      clearTimeout(leaveTimer);
+      clearTimeout(timer);
+      $("threadsTip").hidden = true;
+      document.querySelector(".stack.open")?.classList.remove("open");
+      trace("");
+      hover = "";
+      $("tip").hidden = true;
+    }
+    let zoom = 1,
+      timeline = [];
+    const strip = $("strip"),
+      plot = $("plot"),
+      axis = $("axis");
+    function layoutTimeline() {
+      const n = timeline.length,
+        w = strip.clientWidth * zoom;
+      plot.style.width = axis.style.width = 100 * zoom + "%";
+      const unit = w / Math.max(n, 1);
+      plot.style.setProperty(
+        "--bar",
+        unit < 3 ? "100%" : unit < 7 ? "calc(100% - 1px)" : "calc(100% - 2px)",
+      );
+      $("minus").disabled = zoom === 1;
+      $("plus").disabled = n < 2 || zoom >= 64 || unit >= 72;
+      $("fit").textContent = zoom === 1 ? "Fit all" : zoom + "× · Fit all";
+      const ticks = Math.min(n, Math.max(1, Math.floor(w / 132)));
+      axis.innerHTML = Array.from({ length: ticks }, (_, j) => {
+        const i = ticks === 1 ? 0 : Math.round((j * (n - 1)) / (ticks - 1));
+        const left = Math.min(w - 61, Math.max(61, (i + 0.5) * unit));
+        return (
+          '<span style="left:' +
+          left +
+          'px;transform:translateX(-50%)">' +
+          date(timeline[i].t) +
+          "</span>"
+        );
+      }).join("");
+    }
+    function setZoom(next) {
+      hide();
+      const center =
+        (strip.scrollLeft + strip.clientWidth / 2) / strip.scrollWidth;
+      zoom = next;
+      layoutTimeline();
+      strip.scrollLeft =
+        next === 1 ? 0 : center * strip.scrollWidth - strip.clientWidth / 2;
+    }
+    $("minus").onclick = () => setZoom(Math.max(1, zoom / 2));
+    $("plus").onclick = () => setZoom(Math.min(64, zoom * 2));
+    $("fit").onclick = () => setZoom(1);
+    new ResizeObserver(layoutTimeline).observe(strip);
+    const palette = [
+      "#16877e",
+      "#5474cc",
+      "#e79b42",
+      "#a06ac3",
+      "#d76571",
+      "#56b5b6",
+      "#62864c",
+      "#52718b",
+      "#b68b5f",
+      "#379ad1",
+    ];
+    const colorsByThread = new Map();
+    function colorFor(id) {
+      if (!colorsByThread.has(id)) {
+        let j = colorsByThread.size;
+        colorsByThread.set(
+          id,
+          palette[j] ||
+            "hsl(" +
+              Math.round((j * 137.508) % 360) +
+              " 52% " +
+              (41 + (j % 4) * 7) +
+              "%)",
+        );
+      }
+      return colorsByThread.get(id);
+    }
+    const dot = (id) =>
+      '<i class="threadDot" style="background:' + colorFor(id) + '"></i>';
+    function trace(id) {
+      if (!plot.classList.contains("overview")) return;
+      plot.classList.toggle("tracing", !!id);
+      plot
+        .querySelectorAll(".stack button")
+        .forEach((b) => b.classList.toggle("lit", b.dataset.id === id));
+    }
+    let forwardThread = null;
+    window.navigateThread = (direction) => {
+      if (!D) return;
+      if (direction === "back" && selected) {
+        forwardThread = { id: selected, title: selectedTitle };
+        selected = "";
+        hide();
+        render();
+        window.scrollTo(0, 0);
+      } else if (direction === "forward" && !selected && forwardThread) {
+        const { id, title } = forwardThread;
+        pick(id, title);
+      }
+    };
+    function pick(id, title) {
+      if (!id) return;
+      forwardThread = null;
+      selected = id;
+      selectedTitle = title || metaTitle(id);
+      hide();
+      render();
+      window.scrollTo(0, 0);
+    }
+    function delayedHide() {
+      clearTimeout(leaveTimer);
+      leaveTimer = setTimeout(hide, 220);
+    }
+    const panel = $("threadsTip");
+    panel.onmouseenter = () => clearTimeout(leaveTimer);
+    panel.onmouseleave = delayedHide;
+    panel.onclick = (e) => pick(e.target.closest("button")?.dataset.id);
+    panel.onmouseover = (e) => {
+      const id = e.target.closest("button")?.dataset.id;
+      if (id) trace(id);
+    };
+    $("legend").onclick = (e) => pick(e.target.closest("button")?.dataset.id);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") hide();
+    });
+    strip.addEventListener("scroll", () => {
+      if (hover === "stack") hide();
+    });
+    function drawStacks(slots, ranking) {
+      timeline = slots;
+      const peak = Math.max(1, ...slots.map((x) => x.sum)),
+        step = D.step;
+      const label =
+        step >= 86400
+          ? step / 86400 + " day"
+          : step >= 3600
+            ? step / 3600 + " hr"
+            : step / 60 + " min";
+      $("peak").textContent =
+        "Threads by interval · " +
+        label +
+        " · Hover for usage · Click a color to see tasks · Peak " +
+        short(peak);
+      const order = new Map(ranking.map((id, i) => [id, i]));
+      const ids = ranking.slice(0, 4);
+      $("legend").innerHTML =
+        ids
+          .map(
+            (id) =>
+              '<button data-id="' +
+              esc(id) +
+              '" title="' +
+              esc(metaTitle(id)) +
+              '">' +
+              dot(id) +
+              esc(metaTitle(id)) +
+              "</button>",
+          )
+          .join("") +
+        (ranking.length > 4
+          ? "<small>+" + (ranking.length - 4) + " more</small>"
+          : "");
+      plot.innerHTML = slots
+        .map((slot, j) => {
+          const items = [...slot.items.values()].sort(
+            (a, b) => order.get(a.id) - order.get(b.id),
+          );
+          return (
+            '<div class="stack" style="left:' +
+            (100 * j) / slots.length +
+            "%;width:" +
+            100 / slots.length +
+            '%">' +
+            items
+              .map(
+                (x) =>
+                  '<button data-id="' +
+                  esc(x.id) +
+                  '" aria-label="' +
+                  esc(metaTitle(x.id)) +
+                  " " +
+                  fmt(x.n) +
+                  ' tokens" style="background:' +
+                  colorFor(x.id) +
+                  ";height:" +
+                  (99 * x.n) / peak +
+                  '%"></button>',
+              )
+              .join("") +
+            "</div>"
+          );
+        })
+        .join("");
+      Array.from(plot.children).forEach((column, j) => {
+        const slot = slots[j];
+        if (!slot.sum) return;
+        function show(e) {
+          clearTimeout(leaveTimer);
+          const id = e.target.closest("button")?.dataset.id;
+          if (!column.classList.contains("open")) {
+            hide();
+            hover = "stack";
+            column.classList.add("open");
+            const end = Math.min(slot.t + step, D.now);
+            $("windowTime").textContent = date(slot.t) + " – " + date(end);
+            $("windowTotal").textContent =
+              fmt(slot.sum) + " tokens · Est. weekly % · Choose a thread";
+            $("choices").innerHTML = [...slot.items.values()]
+              .sort((a, b) => b.n - a.n)
+              .map(
+                (x) =>
+                  '<button data-id="' +
+                  esc(x.id) +
+                  '" title="' +
+                  esc(metaTitle(x.id)) +
+                  " · " +
+                  fmt(x.n) +
+                  ' tokens">' +
+                  dot(x.id) +
+                  "<span>" +
+                  esc(metaTitle(x.id)) +
+                  "</span><strong>" +
+                  short(x.n) +
+                  "</strong><em>" +
+                  esc(pct(x.p)) +
+                  "</em></button>",
+              )
+              .join("");
+            panel.hidden = false;
+            const rect = column.getBoundingClientRect();
+            panel.style.left =
+              (rect.right + 370 < innerWidth ? rect.right : rect.left - 360) +
+              "px";
+            panel.style.top =
+              Math.max(
+                6,
+                Math.min(
+                  innerHeight - panel.offsetHeight - 8,
+                  rect.top + (rect.height - panel.offsetHeight) / 2,
+                ),
+              ) + "px";
+          }
+          trace(id);
+          for (const row of $("choices").children) {
+            row.classList.toggle("active", row.dataset.id === id);
+            if (row.dataset.id === id)
+              $("choices").scrollTop =
+                row.offsetTop -
+                $("choices").offsetTop -
+                $("choices").clientHeight / 2;
+          }
+        }
+        column.onmouseover = column.onfocusin = show;
+        column.onmouseleave = column.onfocusout = delayedHide;
+        column.onclick = (e) => pick(e.target.closest("button")?.dataset.id);
+      });
+    }
+
+    function render() {
+      if (!D) return;
+      const {
+          state: s,
+          events,
+          now,
+          start,
+          quota: q,
+          meta,
+          tasks,
+          clock,
+          cut,
+        } = D,
+        k = $("metric").selectedIndex;
+      const value = ([a, b, o]) => o + (k < 2 ? a : 0) + (k === 0 ? b : 0),
+        make = () => ({ v: [0, 0, 0, 0], bars: new Map(), last: 0, p: 0 });
+      const all = make(),
+        map = new Map();
+      const slots = Array.from(
+        { length: Math.max(1, Math.ceil((now - start) / D.step)) },
+        (_, j) => ({ t: start + j * D.step, items: new Map(), sum: 0 }),
+      );
+      for (let [id, key, a, b, o, count, t, modern, rate, j] of events) {
+        id = root(id);
+        const slot = slots[j],
+          n = value([a, b, o]);
+        if (n) {
+          const item = slot.items.get(id) || { id, n: 0, p: 0 };
+          item.n += n;
+          item.p = item.p == null || rate == null ? null : item.p + rate;
+          slot.items.set(id, item);
+          slot.sum += n;
+        }
+        if ($("group").checked) key = tasks[key][0];
+        if (!map.has(id)) map.set(id, make());
+        for (let r of [all, map.get(id)]) {
+          if (!r.bars.has(key))
+            r.bars.set(key, {
+              v: [0, 0, 0, 0],
+              id,
+              key,
+              p: 0,
+              t: tasks[key]?.[1] || t,
+            });
+          let bar = r.bars.get(key);
+          [a, b, o, count].forEach((v, l) => {
+            r.v[l] += v;
+            bar.v[l] += v;
+          });
+          for (let dest of [r, bar])
+            dest.p = dest.p == null || rate == null ? null : dest.p + rate;
+          r.last = Math.max(r.last, t);
+        }
+      }
+      const r = selected ? map.get(selected) || make() : all,
+        sorted = (x) => [...x.bars.values()].sort((a, b) => a.t - b.t),
+        bars = sorted(r),
+        N = bars.length,
+        vals = bars.map((x) => value(x.v)),
+        max = Math.max(1, ...vals),
+        partial = !s.ready && s.progress < 100;
+      hide();
+      $("status").innerHTML =
+        '<span class="live">' +
+        (s.error
+          ? esc(s.error)
+          : partial
+            ? "Indexing · partial results · " + s.progress + "% read"
+            : "● Live · " + date(clock, false)) +
+        (s.missing && s.mode === mode
+          ? " · " + fmt(s.missing) + " logs unavailable"
+          : "") +
+        "</span><span>" +
+        (q
+          ? "Weekly allowance " +
+            q[2] +
+            "% used as of " +
+            date(q[0]) +
+            " · next reset " +
+            date(q[1])
+          : "Awaiting current allowance") +
+        "</span>";
+      if (D.demo)
+        $("status").firstElementChild.textContent = "Demo · Synthetic data";
+      if (!D.has_history)
+        $("status").firstElementChild.textContent +=
+          " · Turn history unavailable";
+      $("clear").hidden = !selected;
+      $("name").textContent =
+        r === all
+          ? "All threads"
+          : meta[selected]?.[0] || selectedTitle || selected;
+      $("scope").textContent =
+        (mode === "current"
+          ? cut
+            ? "Since reset · " + date(cut) + " – now"
+            : "Awaiting reset data"
+          : date(start) + " – " + date(now)) +
+        " · " +
+        fmt(N) +
+        " tasks · " +
+        fmt(r.v[3]) +
+        " responses · Est. weekly " +
+        pct(r.p);
+      const colors = ["fresh", "cached", "output"];
+      $("stats").innerHTML = [
+        [$("metric").value, value(r.v)],
+        ["Fresh input", r.v[0]],
+        ["Cached input", r.v[1]],
+        ["Output", r.v[2]],
+      ]
+        .map(
+          ([label, n], i) =>
+            '<div class="stat" style="opacity:' +
+            ((k && i === 2) || (k === 2 && i === 1) ? 0.45 : 1) +
+            '"><div class="dim">' +
+            (i ? '<i class="dot ' + colors[i - 1] + '"></i>' : "") +
+            label +
+            '</div><div class="num">' +
+            short(n) +
+            "</div><small>" +
+            fmt(n) +
+            "</small></div>",
+        )
+        .join("");
+      $("peak").textContent = N
+        ? "One bar per task, ordered by start time · Hover for input and reply · Square-root scale · Peak " +
+          short(max)
+        : "No recorded responses for this period";
+      const prior = strip.scrollLeft,
+        follow = strip.scrollWidth - prior - strip.clientWidth < 5,
+        identity = mode + selected + $("group").checked;
+      if (identity !== oldKey) zoom = 1;
+      const ranking = [...map]
+        .sort(([, a], [, b]) => value(b.v) - value(a.v))
+        .map(([id]) => id);
+      ranking.forEach(colorFor);
+      plot.classList.toggle("overview", !selected);
+      $("legend").hidden = !!selected;
+      if (!selected) {
+        drawStacks(slots, ranking);
+      } else {
+        timeline = bars;
+        $("plot").innerHTML = bars
+          .map(
+            ({ v, t }, j) =>
+              '<button style="left:' +
+              (100 * j) / N +
+              "%;width:" +
+              100 / N +
+              '%" aria-label="' +
+              date(t) +
+              " " +
+              fmt(vals[j]) +
+              ' tokens">' +
+              [1, 0, 2]
+                .filter((l) => l === 2 || !k || (l === 0 && k === 1))
+                .map(
+                  (l) =>
+                    '<i class="' +
+                    colors[l] +
+                    '" style="height:' +
+                    (v[l]
+                      ? (99 * Math.sqrt(vals[j] / max) * v[l]) / vals[j]
+                      : 0) +
+                    '%"></i>',
+                )
+                .join("") +
+              "</button>",
+          )
+          .join("");
+        Array.from($("plot").children).forEach((b, j) => {
+          b.onmouseenter = b.onfocus = () => {
+            hide();
+            const x = bars[j],
+              v = x.v,
+              task = tasks[x.key],
+              tip = $("tip"),
+              rect = b.getBoundingClientRect();
+            const duration =
+              task && task[3] !== "unknown"
+                ? Math.max(0, (task[2] || clock) - x.t)
+                : null;
+            const title =
+              (meta[x.id]?.[0] || x.id).slice(0, 65) +
+              "\n" +
+              date(x.t) +
+              (duration == null
+                ? ""
+                : " · " +
+                  Math.floor(duration / 3600) +
+                  "h " +
+                  Math.floor((duration % 3600) / 60) +
+                  "m" +
+                  (task[3] === "inProgress" ? " · Running" : "")) +
+              "\n" +
+              fmt(vals[j]) +
+              " " +
+              $("metric").value.toLowerCase() +
+              " · Est. weekly " +
+              pct(x.p) +
+              "\n";
+            hover = "p:" + x.key;
+            tip.dataset.title = title;
+            tip.textContent = title + "\nLoading input…";
+            tip.hidden = false;
+            tip.style.left =
+              Math.max(
+                6,
+                rect.right + 410 < innerWidth
+                  ? rect.right + 10
+                  : rect.left - 400,
+              ) + "px";
+            tip.style.top =
+              Math.max(8, Math.min(rect.top - 100, innerHeight * 0.12)) + "px";
+            timer = setTimeout(
+              () => window.webkit.messageHandlers.counts.postMessage(hover),
+              90,
+            );
+          };
+          b.onmouseleave = b.onblur = hide;
+        });
+      }
+      layoutTimeline();
+      strip.scrollLeft = zoom === 1 ? 0 : follow ? strip.scrollWidth : prior;
+      oldKey = identity;
+      const term = $("query").value.toLowerCase(),
+        rows = [...map]
+          .filter(([id]) =>
+            [id, ...(meta[id] || [])].join(" ").toLowerCase().includes(term),
+          )
+          .sort(([, a], [, b]) =>
+            $("sort").selectedIndex ? b.last - a.last : value(b.v) - value(a.v),
+          );
+      $("heading").textContent = "Threads · " + rows.length;
+      $("list").innerHTML =
+        rows
+          .slice(0, limit)
+          .map(([id, x]) => {
+            const [title, folder] = meta[id] || [id, ""],
+              v = sorted(x).map((z) => value(z.v)),
+              peak = Math.max(1, ...v),
+              n = value(x.v);
+            return (
+              '<button class="row ' +
+              (id === selected ? "active" : "") +
+              '" data-id="' +
+              esc(id) +
+              '" title="' +
+              esc(title) +
+              " · " +
+              fmt(n) +
+              ' tokens"><span><b>' +
+              dot(id) +
+              esc(title) +
+              "</b><small>" +
+              esc(folder) +
+              " · " +
+              v.length +
+              ' tasks</small></span><svg viewBox="0 0 ' +
+              Math.max(15, v.length) * 4 +
+              ' 30" preserveAspectRatio="none"><path stroke="#169587" stroke-width="3" d="' +
+              v
+                .map((y, j) =>
+                  y
+                    ? "M" + (4 * j + 2) + " 30v-" + Math.max(1, (y / peak) * 29)
+                    : "",
+                )
+                .join("") +
+              '"/></svg><strong>' +
+              short(n) +
+              "</strong><span>" +
+              esc(pct(x.p)) +
+              "</span><small>" +
+              date(x.last, clock - x.last > 86400, clock - x.last <= 86400) +
+              "</small></button>"
+            );
+          })
+          .join("") || "No matching threads";
+      $("more").hidden = rows.length <= limit;
+      $("source").textContent =
+        "Reset times come from local allowance reports. Each task includes only responses in the selected period.";
+    }
+    function refresh() {
+      window.webkit.messageHandlers.counts.postMessage(mode);
+    }
+    window.accept = (period, payload) => {
+      const data = payload
+        ? JSON.parse(payload)
+        : { error: "Reopen Token Tracker to reconnect." };
+      if (period.startsWith("p:")) {
+        if (period === hover) {
+          let tip = $("tip");
+          tip.innerHTML =
+            esc(tip.dataset.title) +
+            '\n<b style="color:#83e3d1">Input</b>\n' +
+            esc(data.question || "Unavailable") +
+            '\n\n<b style="color:#83e3d1">' +
+            esc(data.label || "Reply") +
+            "</b>\n" +
+            esc(data.reply || "Unavailable");
+          tip.style.fontSize = "13px";
+          if (tip.scrollHeight > tip.clientHeight) tip.style.fontSize = "11px";
+        }
+        return;
+      }
+      if (period !== mode) return;
+      if (data.error) {
+        $("status").textContent = data.error;
+        return;
+      }
+      D = data;
+      render();
+    };
+    function change(m) {
+      hide();
+      mode = m;
+      $("status").textContent = "Loading usage…";
+      document
+        .querySelectorAll("nav button")
+        .forEach((b) => b.classList.toggle("on", b.dataset.m === mode));
+      limit = 20;
+      refresh();
+    }
+    document
+      .querySelectorAll("nav button")
+      .forEach((b) => (b.onclick = () => change(b.dataset.m)));
+    $("list").onclick = (e) => {
+      let id = e.target.closest("button")?.dataset.id;
+      if (id) id === selected ? window.navigateThread("back") : pick(id);
+    };
+    $("query").oninput = () => {
+      limit = 20;
+      render();
+    };
+    $("clear").onclick = () => window.navigateThread("back");
+    $("group").onchange = () => {
+      forwardThread = null;
+      selected = "";
+      render();
+    };
+    $("sort").onchange = $("metric").onchange = render;
+    $("more").onclick = () => {
+      limit += 30;
+      render();
+    };
+    refresh();
+    setInterval(() => {
+      if (!hover) refresh();
+      else if (hover.startsWith("p:"))
+        window.webkit.messageHandlers.counts.postMessage(hover);
+    }, 15000);
+  </script>
+</html>
